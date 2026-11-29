@@ -40,6 +40,12 @@ for (const file of new Set([...ours, ...theirs])) {
   else if (!readFileSync(join(here, file)).equals(readFileSync(join(main, file)))) problems.push(`differs: ${file}`);
 }
 
+// checkout.js lists the plugin settings by hand, so every payment option the shared Worker returns must appear there too.
+const shopPage = readFileSync(join(here, 'public/js/checkout.js'), 'utf8');
+for (const [, option] of readFileSync(join(here, 'src/lib/payment-options.ts'), 'utf8').matchAll(/^\s+(\w+):/gm)) {
+  if (!shopPage.includes(`launch.${option}`)) problems.push(`public/js/checkout.js does not pass ${option} to the plugin`);
+}
+
 if (problems.length > 0) {
   console.error(`Drifted from ${main}:\n${problems.map((line) => `  ${line}`).join('\n')}`);
   process.exit(1);
