@@ -216,7 +216,6 @@ function validateField(input) {
   return valid;
 }
 
-// #region docs-open-plugin
 /**
  * Opens the ZenPay modal.
  * @param {Record<string, unknown>} launch The answer of `POST /api/v1/checkout`.
@@ -250,7 +249,6 @@ function openPlugin(launch) {
     })
     .init();
 }
-// #endregion docs-open-plugin
 
 /**
  * Starts the payment: validates, asks the Worker for the launch, remembers the token for the result page and opens the ZenPay modal.
@@ -266,7 +264,6 @@ async function pay() {
   syncPay();
   say('info', 'Starting your payment.');
   try {
-    // #region docs-pay
     const response = await fetch('/api/v1/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -301,7 +298,6 @@ async function pay() {
     const opened = openPlugin(launch);
     say(opened.isSuccess ? null : 'error', opened.isSuccess ? '' : 'We could not open the payment window. Try again in a moment.');
     if (!opened.isSuccess) console.error(`zpPayment: ${opened.message ?? 'no reason given'}`);
-    // #endregion docs-pay
   } catch {
     say('error', 'We could not reach the payment service. Check your connection and try again.');
   } finally {

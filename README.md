@@ -4,7 +4,7 @@ A Cloudflare Worker for ZenPay's Hosted Payment Page (HPP) plugin, for a product
 
 The shop page opens the payment window with the v3 plugin, `$.zpPayment(options).init()`, which needs jQuery and Bootstrap 5. [zp-hpp-template](https://github.com/ianmenethil/zp-hpp-template) is the same Worker with the current plugin. Only `public/index.html` and `public/js/checkout.js` differ; `pnpm run check:shared` fails when any other file differs from a zp-hpp-template checkout.
 
-`public/index.html` loads the plugin's `zenpay.payment.css` and `zenpay.payment.bs5.js` from `https://cdnuat.b2bpay.com.au`, the B2BPay sandbox CDN. For another program or environment, change that address together with `ZENPAY_CHECKOUT_URL` and `ZENPAY_API_URL`. The `#region docs-…` comments mark the parts the ZenPay docs Code Sample page shows.
+`public/index.html` loads the plugin's `zenpay.payment.css` and `zenpay.payment.bs5.js` from `https://cdnuat.b2bpay.com.au`, the B2BPay sandbox CDN. For another program or environment, change that address together with `ZENPAY_CHECKOUT_URL` and `ZENPAY_API_URL`.
 
 The status of a payment comes only from the Worker: from a ZenPay callback that passed both checks, or from the Worker's own lookup at ZenPay's REST API. What the shopper's browser reports never decides it.
 
