@@ -1,0 +1,8 @@
+{
+  "singleQuote": true,
+  "printWidth": 140,
+  "overrides": [
+    { "files": "*.{yml,yaml}", "options": { "singleQuote": false } },
+    { "files": "*.jsonc", "options": { "trailingComma": "none" } }
+  ]
+}

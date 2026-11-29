@@ -1,0 +1,38 @@
+{
+  // What a fresh deploy uses (`pnpm run deploy`): the Worker's workers.dev address, no custom domain.
+  "name": "zp-hpp-template-v3",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-19",
+  // Cloudflare serves public/ itself. Only `/` runs the Worker first, which writes the Turnstile site key into the page, so the Worker
+  // reads the page through the ASSETS binding (the tests use it too).
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/"] },
+  // Query strings are removed from logged URLs: the callback address carries the signed `t` token.
+  "observability": { "enabled": true, "redact_query_string": true },
+  "dev": { "port": 7000, "local_protocol": "https" },
+  "vars": {
+    // Empty: only this Worker's own address may call the API. Set it to your shop's website if the shop is elsewhere.
+    "ALLOWED_ORIGIN": "",
+    // Cloudflare's documented Turnstile test site key; its widget shows "For testing only". Use your own widget's site key.
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    "ZENPAY_CHECKOUT_URL": "https://pay.sandbox.b2bpay.com.au/Online/v5",
+    "ZENPAY_API_URL": "https://api.sandbox.b2bpay.com.au"
+  },
+  "durable_objects": { "bindings": [{ "name": "PAYMENTS", "class_name": "Payment" }] },
+  "exports": { "Payment": { "type": "durable-object", "storage": "sqlite" } },
+  // Rate limit namespace IDs are account-wide: each must be unique across every Worker in the account (zp-hpp-template uses 1101 to 1103).
+  "ratelimits": [
+    { "name": "CHECKOUT_LIMITER", "namespace_id": "1111", "simple": { "limit": 10, "period": 60 } },
+    { "name": "STATUS_LIMITER", "namespace_id": "1112", "simple": { "limit": 60, "period": 60 } },
+    { "name": "CALLBACK_LIMITER", "namespace_id": "1113", "simple": { "limit": 60, "period": 60 } }
+  ],
+  "secrets": {
+    "required": [
+      "ZENPAY_API_KEY",
+      "ZENPAY_MERCHANT_CODE",
+      "ZENPAY_USERNAME",
+      "ZENPAY_PASSWORD",
+      "TURNSTILE_SECRET_KEY",
+      "CALLBACK_TOKEN_SECRET"
+    ]
+  }
+}

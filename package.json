@@ -1,0 +1,65 @@
+{
+  "type": "module",
+  "cloudflare": {
+    "bindings": {
+      "ZENPAY_API_KEY": {
+        "description": "Your ZenPay merchant **API key** (sandbox or production)."
+      },
+      "ZENPAY_MERCHANT_CODE": {
+        "description": "Your ZenPay **merchant code**."
+      },
+      "ZENPAY_USERNAME": {
+        "description": "Your ZenPay API **username**. It never leaves the Worker."
+      },
+      "ZENPAY_PASSWORD": {
+        "description": "Your ZenPay API **password**. It never leaves the Worker."
+      },
+      "TURNSTILE_SECRET_KEY": {
+        "description": "The secret of your [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) widget."
+      },
+      "CALLBACK_TOKEN_SECRET": {
+        "description": "Any random text of **32 or more characters**. Signs the callback and status token."
+      },
+      "ALLOWED_ORIGIN": {
+        "description": "Leave empty to allow only this Worker's own address. Set it to your shop's website, e.g. `https://shop.example.com`, if the shop is elsewhere."
+      },
+      "TURNSTILE_SITE_KEY": {
+        "description": "The site key of your [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) widget. The default is Cloudflare's test key, whose widget shows \"For testing only\"."
+      },
+      "ZENPAY_CHECKOUT_URL": {
+        "description": "The ZenPay Hosted Payment Page address for your program and environment."
+      },
+      "ZENPAY_API_URL": {
+        "description": "The ZenPay REST API address for your program and environment."
+      }
+    }
+  },
+  "scripts": {
+    "dev": "wrangler dev --infer-origin-from-routes=false",
+    "deploy": "wrangler deploy --minify",
+    "cf-typegen": "wrangler types --env-interface CloudflareBindings",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p test",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "check:shared": "node scripts/check-shared.mjs"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "0.9.1",
+    "@zp-hcp/server": "0.0.15",
+    "@zp-hcp/shared": "0.0.15",
+    "hono": "4.13.20",
+    "hono-rate-limiter": "0.5.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.9.2",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.15.0",
+    "prettier": "^3.10.1",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.1",
+    "wrangler": "^4.168.0"
+  }
+}

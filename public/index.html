@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Marlowe Street Goods | ZenPay HPP v3 demo</title>
+    <meta name="description" content="ZenPay Hosted Payment Page demo shop, v3 plugin" />
+    <!-- The Worker fills in content from the TURNSTILE_SITE_KEY setting when it serves this page; js/turnstile.js reads it. -->
+    <meta name="turnstile-site-key" content="" />
+    <link rel="icon" type="image/png" href="/assets/favicon-dark.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" href="/assets/favicon-light.png" media="(prefers-color-scheme: dark)" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- The v3 plugin draws its window with Bootstrap 5. Bootstrap's styles load first, so the shop's own styles win. -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.8/css/bootstrap.min.css"
+      integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+    <!-- The plugin's files come from your program's CDN: cdnuat.<program domain> for sandbox and UAT, cdn.<program domain> for production. -->
+    <link rel="stylesheet" href="https://cdnuat.b2bpay.com.au/css/zenpay.payment.css" />
+    <link rel="stylesheet" href="/css/styles.css" />
+    <!-- Sets data-theme before the first paint, so there is no flash. It is a plain script on purpose. -->
+    <script src="/js/theme.js"></script>
+    <!-- No async or defer: turnstile.ready() in js/turnstile.js needs the script to load in order. -->
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
+    <!-- The v3 plugin needs jQuery and Bootstrap's JavaScript, loaded before it, in this order. -->
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"
+      integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    ></script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.8/js/bootstrap.min.js"
+      integrity="sha384-G/EV+4j2dNv+tEPo3++6LCgdCROaejBqfUeNjuKAiuXbjrxilcCdDz6ZAVfHWe1Y"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    ></script>
+    <!-- ZenPay publishes this file unversioned, so it carries no integrity hash. -->
+    <script src="https://cdnuat.b2bpay.com.au/js/zenpay.payment.bs5.js"></script>
+    <script type="module" src="/js/checkout.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="bar">
+        <a class="brand" href="/" aria-label="Zenith Payments">
+          <img class="logo-on-light" src="/assets/logo.png" alt="Zenith Payments" width="95" height="28" />
+          <img class="logo-on-dark" src="/assets/logo-light.png" alt="" width="95" height="28" />
+        </a>
+        <div class="bar-end">
+          <span class="tag neutral">B2BPay</span>
+          <span class="tag">Sandbox</span>
+          <button
+            id="theme-toggle"
+            class="icon-button theme-toggle"
+            type="button"
+            aria-pressed="false"
+            aria-label="Switch to the dark theme"
+          >
+            <svg
+              class="sun"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+              />
+            </svg>
+            <svg
+              class="moon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="intro reveal">
+        <h1>Marlowe Street Goods</h1>
+      </div>
+
+      <form id="checkout-form" class="shop" novalidate>
+        <section aria-labelledby="shop-title">
+          <h2 id="shop-title" class="section-title reveal" style="--i: 1">Shop</h2>
+          <div id="products" class="products"></div>
+        </section>
+
+        <div class="checkout-row">
+          <section class="panel reveal" style="--i: 5" aria-labelledby="cart-title">
+            <h2 id="cart-title">Your cart <span id="cart-count" class="count" hidden></span></h2>
+            <div id="cart-body" class="cart-body"></div>
+            <p id="announce" class="visually-hidden" aria-live="polite"></p>
+          </section>
+
+          <section class="panel reveal" style="--i: 6" aria-labelledby="details-title">
+            <h2 id="details-title">Your details</h2>
+            <div class="fields">
+              <div class="field">
+                <label for="customerName">Name</label>
+                <input id="customerName" autocomplete="name" value="Demo Customer" required aria-describedby="customerName-error" />
+                <p id="customerName-error" class="error"></p>
+              </div>
+              <div class="field">
+                <label for="customerEmail">Email</label>
+                <input
+                  id="customerEmail"
+                  type="email"
+                  autocomplete="email"
+                  value="demo@zenpay.com.au"
+                  required
+                  aria-describedby="customerEmail-error"
+                />
+                <p id="customerEmail-error" class="error"></p>
+              </div>
+              <div class="field">
+                <label for="customerReference">Reference</label>
+                <input id="customerReference" autocomplete="off" aria-describedby="customerReference-error" />
+                <p id="customerReference-error" class="error"></p>
+              </div>
+            </div>
+
+            <!-- js/turnstile.js renders the widget; the site key is set there. -->
+            <div id="turnstile" class="turnstile"></div>
+            <div class="pay">
+              <button id="pay" class="button primary" type="submit" disabled>Pay</button>
+              <p id="message" class="message info-state" role="status" hidden></p>
+            </div>
+          </section>
+        </div>
+      </form>
+    </main>
+
+    <footer class="footer">
+      <p>Payments by ZenPay</p>
+    </footer>
+  </body>
+</html>

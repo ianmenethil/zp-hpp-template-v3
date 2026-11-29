@@ -1,0 +1,6 @@
+ZENPAY_API_KEY=your-sandbox-api-key # ZenPay merchant API key
+ZENPAY_MERCHANT_CODE=your-merchant-code # ZenPay merchant code
+ZENPAY_USERNAME=your-sandbox-username # ZenPay API username, used only inside the Worker
+ZENPAY_PASSWORD=your-sandbox-password # ZenPay API password, used only inside the Worker
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA # Cloudflare Turnstile secret; this is Cloudflare's test secret for local runs
+CALLBACK_TOKEN_SECRET=replace-with-32-or-more-random-characters # Signs the callback and status token; at least 32 characters

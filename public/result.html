@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Payment result | ZenPay HPP demo</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/png" href="/assets/favicon-dark.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" href="/assets/favicon-light.png" media="(prefers-color-scheme: dark)" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="/css/styles.css" />
+    <!-- Sets data-theme before the first paint, so there is no flash. It is a plain script on purpose. -->
+    <script src="/js/theme.js"></script>
+    <script type="module" src="/js/result.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="bar">
+        <a class="brand" href="/" aria-label="Zenith Payments">
+          <img class="logo-on-light" src="/assets/logo.png" alt="Zenith Payments" width="95" height="28" />
+          <img class="logo-on-dark" src="/assets/logo-light.png" alt="" width="95" height="28" />
+        </a>
+        <div class="bar-end">
+          <span class="tag neutral">B2BPay</span>
+          <span class="tag">Sandbox</span>
+          <button
+            id="theme-toggle"
+            class="icon-button theme-toggle"
+            type="button"
+            aria-pressed="false"
+            aria-label="Switch to the dark theme"
+          >
+            <svg
+              class="sun"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+              />
+            </svg>
+            <svg
+              class="moon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="narrow">
+      <p class="eyebrow reveal">Marlowe Street Goods</p>
+      <section id="result" class="panel result reveal" style="--i: 1" data-state="checking" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <h1>Confirming your payment</h1>
+        <p class="lead">This usually takes a few seconds. Keep this page open.</p>
+      </section>
+
+      <section id="reported" class="panel reported reveal" style="--i: 2" hidden aria-labelledby="reported-title">
+        <h2 id="reported-title">What your browser reported</h2>
+        <p class="help">For comparison only. The result above comes from ZenPay's confirmation to our server, not from this.</p>
+        <dl id="reported-list" class="details"></dl>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Payments by ZenPay</p>
+    </footer>
+  </body>
+</html>

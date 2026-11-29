@@ -1,0 +1,17 @@
+[
+  {
+    "id": "tote",
+    "name": "Canvas tote bag",
+    "description": "Heavy cotton canvas with a long strap.",
+    "priceCents": 3800,
+    "image": "/images/tote.webp"
+  },
+  { "id": "mug", "name": "Stoneware mug", "description": "Hand-glazed, holds 350 mL.", "priceCents": 2450, "image": "/images/mug.webp" },
+  {
+    "id": "notebook",
+    "name": "Linen notebook",
+    "description": "A5, 120 pages of dotted paper.",
+    "priceCents": 1995,
+    "image": "/images/notebook.webp"
+  }
+]
