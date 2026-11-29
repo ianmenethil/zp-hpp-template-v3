@@ -217,6 +217,7 @@ function validateField(input) {
   return valid;
 }
 
+// #region docs-open-plugin
 /**
  * Opens the ZenPay modal with the v3 plugin. The plugin sends every setting it is given to ZenPay, so each one is listed here.
  * The Worker made the signed values (fingerprint, timestamp, payment ID, callback address); the browser passes them through unchanged.
@@ -251,6 +252,7 @@ function openPlugin(launch) {
     })
     .init();
 }
+// #endregion docs-open-plugin
 
 /**
  * Starts the payment: validates, asks the Worker for the launch, remembers the token for the result page and opens the ZenPay modal.
@@ -266,6 +268,7 @@ async function pay() {
   syncPay();
   say('info', 'Starting your payment.');
   try {
+    // #region docs-pay
     const response = await fetch('/api/v1/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -300,6 +303,7 @@ async function pay() {
     const opened = openPlugin(launch);
     say(opened.isSuccess ? null : 'error', opened.isSuccess ? '' : 'We could not open the payment window. Try again in a moment.');
     if (!opened.isSuccess) console.error(`zpPayment: ${opened.message ?? 'no reason given'}`);
+    // #endregion docs-pay
   } catch {
     say('error', 'We could not reach the payment service. Check your connection and try again.');
   } finally {
