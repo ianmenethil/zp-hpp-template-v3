@@ -12,7 +12,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- #region docs-plugin-scripts -->
-    <!-- The v3 plugin draws its window with Bootstrap 5, so it needs Bootstrap's CSS and JavaScript, and jQuery, loaded before it. -->
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.8/css/bootstrap.min.css"
@@ -20,7 +19,6 @@
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
     />
-    <!-- The plugin's files come from your program's CDN: cdnuat.<program domain> for sandbox and UAT, cdn.<program domain> for production. -->
     <link rel="stylesheet" href="https://cdnuat.b2bpay.com.au/css/zenpay.payment.css" />
     <script
       src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"
@@ -34,10 +32,8 @@
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
     ></script>
-    <!-- ZenPay publishes this file unversioned, so it carries no integrity hash. -->
     <script src="https://cdnuat.b2bpay.com.au/js/zenpay.payment.bs5.js"></script>
     <!-- #endregion docs-plugin-scripts -->
-    <!-- After Bootstrap's styles, so the shop's own styles win. -->
     <link rel="stylesheet" href="/css/styles.css" />
     <!-- Sets data-theme before the first paint, so there is no flash. It is a plain script on purpose. -->
     <script src="/js/theme.js"></script>

@@ -2,13 +2,9 @@
 
 A Cloudflare Worker for ZenPay's Hosted Payment Page (HPP) plugin, for a product checkout: every payment is mode 0, a one-off payment. It talks to three parties only: the shopper's browser, the Worker and ZenPay. The one outside call it makes besides ZenPay is Cloudflare Turnstile's bot check.
 
-The shop page opens the payment window with the v3 plugin: jQuery's `$.zpPayment(options).init()`, which needs jQuery and Bootstrap 5. [zp-hpp-template](https://github.com/ianmenethil/zp-hpp-template) is the same Worker with the current plugin (`zpPayment(options).open()`, no jQuery). Only the shop page differs: `public/index.html` (the scripts it loads) and `public/js/checkout.js` (the plugin call). `pnpm run check:shared` fails when any other file differs from a zp-hpp-template checkout.
+The shop page opens the payment window with the v3 plugin, `$.zpPayment(options).init()`, which needs jQuery and Bootstrap 5. [zp-hpp-template](https://github.com/ianmenethil/zp-hpp-template) is the same Worker with the current plugin. Only `public/index.html` and `public/js/checkout.js` differ; `pnpm run check:shared` fails when any other file differs from a zp-hpp-template checkout.
 
-## The plugin call
-
-`public/js/checkout.js` lists every setting the plugin receives, because the v3 plugin sends each setting it is given to ZenPay. The Worker makes the signed values (`fingerprint`, `timestamp`, `merchantUniquePaymentId`, the `callbackUrl` with its `t` token); the browser passes them through unchanged. `init()` answers `{ isSuccess: false, message }` when a required setting is missing, and the shop page then shows an error instead of opening the window.
-
-`public/index.html` loads, in this order: Bootstrap 5.3.8's CSS, the plugin's `zenpay.payment.css`, jQuery 3.7.1, Bootstrap 5.3.8's JavaScript and the plugin's `zenpay.payment.bs5.js`, then the shop's own `styles.css`, after Bootstrap's so the shop's styles win. The `#region docs-…` comments in `index.html` and `checkout.js` mark the parts the ZenPay docs Code Sample page shows. jQuery and Bootstrap come from cdnjs with integrity hashes. The plugin's two files come from the program's CDN, `https://cdnuat.b2bpay.com.au` (B2BPay sandbox and UAT; production is `https://cdn.b2bpay.com.au`, other programs use their own domain); ZenPay publishes them unversioned, so they carry no integrity hash. When you move to another program or to production, change both addresses in `public/index.html` together with `ZENPAY_CHECKOUT_URL` and `ZENPAY_API_URL`.
+`public/index.html` loads the plugin's `zenpay.payment.css` and `zenpay.payment.bs5.js` from `https://cdnuat.b2bpay.com.au`, the B2BPay sandbox CDN. For another program or environment, change that address together with `ZENPAY_CHECKOUT_URL` and `ZENPAY_API_URL`. The `#region docs-…` comments mark the parts the ZenPay docs Code Sample page shows.
 
 The status of a payment comes only from the Worker: from a ZenPay callback that passed both checks, or from the Worker's own lookup at ZenPay's REST API. What the shopper's browser reports never decides it.
 

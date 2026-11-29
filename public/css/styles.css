@@ -784,6 +784,7 @@ h2 {
 .summary dt,
 .summary dd {
   margin: 0;
+  font-weight: inherit;
 }
 .summary dd {
   font-family: var(--font-mono);

@@ -1,7 +1,6 @@
 /**
  * @file The shop page: products, cart, customer details, the Turnstile check and the Pay button. Pay asks the Worker for a launch
- * (`POST /api/v1/checkout`), keeps the signed token for the result page in `sessionStorage`, and opens the ZenPay modal with the
- * v3 plugin (`$.zpPayment`).
+ * (`POST /api/v1/checkout`), keeps the signed token for the result page in `sessionStorage`, and opens the ZenPay modal.
  */
 import { dollars, gstIncluded, loadProducts } from './catalogue.js';
 import { mountTurnstile } from './turnstile.js';
@@ -219,24 +218,23 @@ function validateField(input) {
 
 // #region docs-open-plugin
 /**
- * Opens the ZenPay modal with the v3 plugin. The plugin sends every setting it is given to ZenPay, so each one is listed here.
- * The Worker made the signed values (fingerprint, timestamp, payment ID, callback address); the browser passes them through unchanged.
+ * Opens the ZenPay modal.
  * @param {Record<string, unknown>} launch The answer of `POST /api/v1/checkout`.
- * @returns {{ isSuccess: boolean, message?: string }} The plugin's answer: false with a message when a required setting is missing.
+ * @returns {{ isSuccess: boolean, message?: string }} The plugin's answer.
  */
 function openPlugin(launch) {
   return window.jQuery
     .zpPayment({
-      url: launch.url, // ZenPay's payment page for your program and environment
+      url: launch.url,
       apiKey: launch.apiKey,
       merchantCode: launch.merchantCode,
-      fingerprint: launch.fingerprint, // signed by the Worker
+      fingerprint: launch.fingerprint,
       timestamp: launch.timestamp,
       merchantUniquePaymentId: launch.merchantUniquePaymentId,
-      mode: launch.mode, // 0: a one-off payment
+      mode: launch.mode,
       paymentAmount: launch.paymentAmount,
-      callbackUrl: launch.callbackUrl, // where ZenPay posts the result, with the signed `t` token
-      redirectUrl: launch.redirectUrl, // where ZenPay sends the shopper back
+      callbackUrl: launch.callbackUrl,
+      redirectUrl: launch.redirectUrl,
       customerName: launch.customerName,
       customerEmail: launch.customerEmail,
       customerReference: launch.customerReference,
