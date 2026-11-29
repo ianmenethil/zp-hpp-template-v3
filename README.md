@@ -62,7 +62,7 @@ Status mapping (`src/lib/payment-status.ts`):
 
 ## Set up
 
-`wrangler.jsonc` holds the template's defaults, which the Deploy to Cloudflare button uses. The Worker gets its own `workers.dev` address, and nothing needs editing:
+The top level of `wrangler.jsonc` holds the template's defaults, which the Deploy to Cloudflare button uses. The Worker gets its own `workers.dev` address, and nothing needs editing:
 
 - `ALLOWED_ORIGIN` is empty: only this Worker's own address may call the API. If your shop is on another website, set it to that website, for example `https://shop.example.com`.
 - `TURNSTILE_SITE_KEY` is Cloudflare's documented test site key `1x00000000000000000000AA`. Its widget shows "For testing only" and always passes. For a live shop, create your own widget in the Cloudflare dashboard (Turnstile), set its site key as `TURNSTILE_SITE_KEY` and its secret as the `TURNSTILE_SECRET_KEY` secret.
@@ -71,7 +71,9 @@ Status mapping (`src/lib/payment-status.ts`):
 1. `pnpm install`
 2. Set the secrets `ZENPAY_API_KEY`, `ZENPAY_MERCHANT_CODE`, `ZENPAY_USERNAME`, `ZENPAY_PASSWORD`, `TURNSTILE_SECRET_KEY` and `CALLBACK_TOKEN_SECRET` (at least 32 characters) with `pnpm wrangler secret put <NAME>`. `TURNSTILE_SECRET_KEY` must be the secret that matches `TURNSTILE_SITE_KEY`; for the test site key it is Cloudflare's documented test secret `1x0000000000000000000000000000000AA`.
 3. Give the three rate limits (`CHECKOUT_LIMITER`, `STATUS_LIMITER` and `CALLBACK_LIMITER` under `ratelimits`) `namespace_id` values that no other Worker in your Cloudflare account uses: the IDs are account-wide.
-4. `pnpm run deploy`.
+4. `pnpm run deploy`. Wrangler prints a warning that `wrangler.jsonc` defines more than one environment and none was named; it deploys the top level.
+
+The `demo` environment is this template's own demo at `https://hpp-demo.zenithpayments.support`: `pnpm run deploy --env demo`. It keeps the Worker name `zp-hpp-template-v3`, adds the Custom Domain route, sets `ALLOWED_ORIGIN` to the demo's address and `TURNSTILE_SITE_KEY` to the demo widget's site key, and repeats the settings an environment does not inherit (`vars`, `durable_objects`, `ratelimits`, `secrets`). The callback address `/api/v1/checkout` returns there is built on that host: `https://hpp-demo.zenithpayments.support/api/v1/callback?t=<token>`. zp-hpp-template's own demo is at `https://zp-hpp-template.zenithpayments.workers.dev`.
 
 ## Try the demo
 
@@ -110,7 +112,7 @@ What to expect:
 ## Scripts
 
 - `pnpm run dev`: runs the Worker on your computer at `https://localhost:7000`. Local secrets go in `.dev.vars`.
-- `pnpm run deploy`: deploys the template defaults in `wrangler.jsonc` to Cloudflare.
+- `pnpm run deploy`: deploys the template defaults (the top level of `wrangler.jsonc`) to Cloudflare. `pnpm run deploy --env demo` deploys the demo environment.
 - `pnpm run check:shared`: fails when a file other than the shop page, `README.md`, `package.json`, `wrangler.jsonc` and `worker-configuration.d.ts` differs from a zp-hpp-template checkout (default `../zp-hpp-template`, or the path given after the command).
 - `pnpm run typecheck`: checks the TypeScript of the Worker and the tests.
 - `pnpm run lint`: checks the code with ESLint and typescript-eslint. Any warning fails it.
@@ -173,9 +175,9 @@ Plain one-line `console.log` (accepted, valid) and `console.warn` (refused, inva
 
 ## Settings in `wrangler.jsonc`
 
-- There are no `routes`, so a deploy uses `workers.dev`.
-- `ALLOWED_ORIGIN`: the website allowed to call `/api/v1/checkout` and `/api/v1/checkout/:mupid`. Empty (the default) means this Worker's own origin.
-- `TURNSTILE_SITE_KEY`: the Turnstile widget's site key, written into the shop page. The default is Cloudflare's test key.
+- `env.demo`: the demo environment (name `zp-hpp-template-v3`, the `routes` Custom Domain `hpp-demo.zenithpayments.support`, its own `vars`, and the non-inherited settings repeated). The top level has no `routes`, so a fresh deploy uses `workers.dev`.
+- `ALLOWED_ORIGIN`: the website allowed to call `/api/v1/checkout` and `/api/v1/checkout/:mupid`. Empty (the default) means this Worker's own origin; the demo sets `https://hpp-demo.zenithpayments.support`.
+- `TURNSTILE_SITE_KEY`: the Turnstile widget's site key, written into the shop page. The default is Cloudflare's test key; the demo sets its own widget's key.
 - `ZENPAY_CHECKOUT_URL`: the ZenPay checkout address the plugin opens (`https://pay.sandbox.b2bpay.com.au/Online/v5`, the B2BPay sandbox, in this template).
 - `ZENPAY_API_URL`: the ZenPay REST API address the lookup calls (`https://api.sandbox.b2bpay.com.au` in this template).
 - `dev`: `pnpm run dev` serves `https://localhost:7000` (port 7000, https), the address a tunnel points at.
@@ -183,4 +185,4 @@ Plain one-line `console.log` (accepted, valid) and `console.warn` (refused, inva
 - `durable_objects` and `exports`: the `PAYMENTS` binding and the SQLite-backed `Payment` class. `exports` is Cloudflare's declarative way to declare a Durable Object class; it is used instead of a `migrations` list.
 - `ratelimits`: the `CHECKOUT_LIMITER` binding (10 requests per 60 seconds, namespace `1111`), the `STATUS_LIMITER` binding (60 requests per 60 seconds, namespace `1112`) and the `CALLBACK_LIMITER` binding (60 requests per 60 seconds, namespace `1113`). Namespace IDs are account-wide and must be unique in your account; zp-hpp-template uses `1101` to `1103`, so both templates can run in one account.
 - `observability`: turns on Workers Logs, so console output and errors appear in the Cloudflare dashboard under the Worker's Logs.
-- `secrets.required`: the six secrets above.
+- `secrets.required`: the six secrets above (repeated under `env.demo`).

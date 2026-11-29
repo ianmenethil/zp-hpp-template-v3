@@ -1,5 +1,8 @@
 {
-  // What a fresh deploy uses (`pnpm run deploy`): the Worker's workers.dev address, no custom domain.
+  // The top level is what a fresh deploy uses (`pnpm run deploy`): the Worker's workers.dev address, no custom domain. The `demo`
+  // environment below is this template's own demo (`pnpm run deploy --env demo`). In an environment `vars`, `durable_objects`,
+  // `ratelimits` and `secrets` are not inherited, so `demo` repeats them; `routes`, `assets`, `exports` and `observability` are
+  // inherited.
   "name": "zp-hpp-template-v3",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-19",
@@ -34,5 +37,35 @@
       "TURNSTILE_SECRET_KEY",
       "CALLBACK_TOKEN_SECRET"
     ]
+  },
+  "env": {
+    "demo": {
+      // The explicit name keeps one Worker for the demo (the default would be zp-hpp-template-v3-demo).
+      "name": "zp-hpp-template-v3",
+      "routes": [{ "pattern": "hpp-demo.zenithpayments.support", "custom_domain": true }],
+      "vars": {
+        "ALLOWED_ORIGIN": "https://hpp-demo.zenithpayments.support",
+        // The public site key of the demo Turnstile widget, which allows hpp-demo.zenithpayments.support; its secret is the TURNSTILE_SECRET_KEY secret.
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAGYGY4qRbCtfAo3d",
+        "ZENPAY_CHECKOUT_URL": "https://pay.sandbox.b2bpay.com.au/Online/v5",
+        "ZENPAY_API_URL": "https://api.sandbox.b2bpay.com.au"
+      },
+      "durable_objects": { "bindings": [{ "name": "PAYMENTS", "class_name": "Payment" }] },
+      "ratelimits": [
+        { "name": "CHECKOUT_LIMITER", "namespace_id": "1111", "simple": { "limit": 10, "period": 60 } },
+        { "name": "STATUS_LIMITER", "namespace_id": "1112", "simple": { "limit": 60, "period": 60 } },
+        { "name": "CALLBACK_LIMITER", "namespace_id": "1113", "simple": { "limit": 60, "period": 60 } }
+      ],
+      "secrets": {
+        "required": [
+          "ZENPAY_API_KEY",
+          "ZENPAY_MERCHANT_CODE",
+          "ZENPAY_USERNAME",
+          "ZENPAY_PASSWORD",
+          "TURNSTILE_SECRET_KEY",
+          "CALLBACK_TOKEN_SECRET"
+        ]
+      }
+    }
   }
 }
