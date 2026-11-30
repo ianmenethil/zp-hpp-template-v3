@@ -4,7 +4,7 @@
  * Usage: `pnpm run check:packages`.
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const FORBIDDEN = 'zp-hcp';
@@ -12,9 +12,12 @@ const FORBIDDEN = 'zp-hcp';
 const ALLOWED = new Set(['README.md', 'CHANGELOG.md', 'scripts/check-packages.mjs']);
 
 const here = resolve(import.meta.dirname, '..');
-const tracked = execFileSync('git', ['-C', here, 'ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+// Tracked files and new files Git does not ignore, so a file is checked before it is committed. A tracked file deleted from disk is skipped.
+const files = execFileSync('git', ['-C', here, 'ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
+  .split('\n')
+  .filter((file) => file !== '' && existsSync(join(here, file)));
 
-const problems = tracked
+const problems = files
   .filter((file) => !ALLOWED.has(file))
   .flatMap((file) =>
     readFileSync(join(here, file), 'utf8')

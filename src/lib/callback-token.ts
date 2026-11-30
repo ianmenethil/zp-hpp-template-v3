@@ -2,11 +2,11 @@ import { hmac } from '@noble/hashes/hmac.js';
 import { sha3_512 } from '@noble/hashes/sha3.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import * as z from 'zod';
-import { bytesToBase64url, MAKE_PAYMENT, timingSafeEqualHex } from './zenpay';
+import { bytesToBase64url, timingSafeEqualHex } from './zenpay';
 
 /** What the signed token carries: which payment it is for, and how much. `iat` and `exp` are set when the token is made. */
 const payloadSchema = z.looseObject({
-  mode: z.literal(MAKE_PAYMENT),
+  mode: z.literal([0, 1, 2, 3]),
   merchantUniquePaymentId: z.string(),
   timestamp: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/, 'Format must be exactly yyyy-mm-ddThh:mm:ss'),
   paymentAmount: z.union([z.string(), z.number()]).optional(),

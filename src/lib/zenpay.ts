@@ -97,10 +97,44 @@ export type CallbackResult =
   { isValid: true; response: { paymentStatus: number | undefined; paymentReference: string } } | { isValid: false; message: string };
 
 const digestSchema = z.looseObject({ validationCode: z.string() });
-const callbackSchema = z.looseObject({
-  validationCode: z.string(),
-  response: z.looseObject({ paymentReference: z.string(), paymentStatus: z.number().optional() }),
+
+/** The shape of a mode 0 callback body: every field ZenPay documents has its type checked, and a field the schema does not know is kept. */
+const responseSchema = z.looseObject({
+  customerName: z.string().optional(),
+  customerReference: z.string().optional(),
+  merchantUniquePaymentId: z.string().optional(),
+  merchantCode: z.string().optional(),
+  additionalReference: z.string().optional(),
+  accountOrCardNo: z.string().optional(),
+  paymentAccount: z.string().optional(),
+  paymentCard: z.string().optional(),
+  cardCategory: z.string().optional(),
+  baseAmount: z.number().optional(),
+  customerFee: z.number().optional(),
+  processorReference: z.string().optional(),
+  processingDate: z.string().optional(),
+  transactionSource: z.number().optional(),
+  transactionSourceString: z.string().optional(),
+  failureCode: z.string().optional(),
+  failureReason: z.string().optional(),
+  paymentReference: z.string(),
+  paymentStatus: z.number().optional(),
+  paymentStatusString: z.string().optional(),
+  fundsToMerchant: z.number().optional(),
+  settlementDate: z.string().optional(),
+  isPaymentSettledToMerchant: z.boolean().optional(),
+  processedAmount: z.number().optional(),
+  token: z.string().optional(),
+  cardInformationSaved: z.boolean().optional(),
+  payToStatus: z.string().optional(),
+  cardTypeValue: z.number().optional(),
+  cardTypeString: z.string().optional(),
+  subCardTypeString: z.string().optional(),
+  sku1: z.string().optional(),
+  sku2: z.string().optional(),
+  additionalData: z.looseObject({ authCode: z.string().optional(), rrn: z.string().optional(), stan: z.string().optional() }).optional(),
 });
+const callbackSchema = z.looseObject({ response: responseSchema, validationCode: z.string() });
 
 /**
  * Checks a callback body from ZenPay. The `validationCode` must be the SHA3-512 hash of

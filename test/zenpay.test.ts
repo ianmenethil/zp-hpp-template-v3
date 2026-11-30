@@ -161,6 +161,32 @@ describe('callback token', () => {
     expect(verifyCallbackToken(tokenExp, secret)).toEqual({ ok: false, reason: 'expired' });
   });
 
+  test.each([
+    [
+      1,
+      'eyJtIjoxLCJ1IjoibXVwaWRUZXN0UGF5bWVudDEyMzQ1NiIsInQiOiIyMDI2LTExLTA5VDAxOjAyOjAzIiwiYSI6MTUwLjUzLCJpYXQiOjE3OTU5MTQwMDAsImV4cCI6MTc5NTkxNzYwMH0edad3759973ba650c05bcf8ebbace405',
+    ],
+    [
+      2,
+      'eyJtIjoyLCJ1IjoibXVwaWRUZXN0UGF5bWVudDEyMzQ1NiIsInQiOiIyMDI2LTExLTA5VDAxOjAyOjAzIiwiYSI6MTUwLjUzLCJpYXQiOjE3OTU5MTQwMDAsImV4cCI6MTc5NTkxNzYwMH0e8167f49d003b9212724a7c8333bc974',
+    ],
+    [
+      3,
+      'eyJtIjozLCJ1IjoibXVwaWRUZXN0UGF5bWVudDEyMzQ1NiIsInQiOiIyMDI2LTExLTA5VDAxOjAyOjAzIiwiYSI6MTUwLjUzLCJpYXQiOjE3OTU5MTQwMDAsImV4cCI6MTc5NTkxNzYwMH08f927d495531598b1975cd0c431277ad',
+    ],
+  ] as const)('handles a token for mode %s byte for byte as the library does', (mode, token) => {
+    setClock(T0);
+    expect(createCallbackToken({ ...payload, mode }, secret, { expiresInSeconds: 3600 })).toBe(token);
+    expect(verifyCallbackToken(token, secret)).toEqual({
+      ok: true,
+      payload: { mode, merchantUniquePaymentId, timestamp, paymentAmount: 150.53, iat: 1795914000, exp: 1795917600 },
+    });
+  });
+
+  test('refuses to make a token for a mode the plugin does not have', () => {
+    expect(() => createCallbackToken({ ...payload, mode: 4 as never }, secret)).toThrow(TypeError);
+  });
+
   test('refuses a secret shorter than 32 bytes', () => {
     expect(() => createCallbackToken(payload, 'short')).toThrow(RangeError);
     expect(() => verifyCallbackToken(tokenExp, 'short')).toThrow(RangeError);
@@ -216,5 +242,57 @@ describe('verifyCallback', () => {
     ['another payment reference', body({}, { paymentReference: 'PR-1002' }), context, library.otherReference],
   ])("refuses %s with the library's message", (_name, input, ctx, expected) => {
     expect(verifyCallback(input, ctx)).toEqual({ isValid: false, message: expected.message });
+  });
+
+  // The library type-checks every documented field of the body, so a field of the wrong type is a malformed body, though the code is right.
+  test.each([
+    ['baseAmount as text', { baseAmount: '1' }],
+    ['customerFee as text', { customerFee: '0.5' }],
+    ['paymentStatus as text', { paymentStatus: '3' }],
+    ['isPaymentSettledToMerchant as text', { isPaymentSettledToMerchant: 'yes' }],
+    ['cardInformationSaved as text', { cardInformationSaved: 'true' }],
+    ['merchantCode as a number', { merchantCode: 1337 }],
+    ['additionalData.authCode as a number', { additionalData: { authCode: 5 } }],
+    ['response as text', 'x'],
+  ])('refuses a body with %s as malformed, like the library', (_name, response) => {
+    const input = typeof response === 'string' ? { validationCode, response } : body({}, response);
+    expect(verifyCallback(input, context)).toEqual({ isValid: false, message: 'malformed callback body' });
+  });
+
+  test('accepts a body with every documented field set, and keeps a field it does not know', () => {
+    const response = {
+      customerName: 'A',
+      customerReference: 'R',
+      merchantCode: '1',
+      additionalReference: 'x',
+      accountOrCardNo: '1',
+      paymentAccount: 'a',
+      paymentCard: 'c',
+      cardCategory: 'c',
+      baseAmount: 1.5,
+      customerFee: 0.1,
+      processorReference: 'p',
+      processingDate: 'd',
+      transactionSource: 1,
+      transactionSourceString: 's',
+      failureCode: 'f',
+      failureReason: 'r',
+      cardTypeValue: 1,
+      cardTypeString: 'visa',
+      paymentStatusString: 'Successful',
+      fundsToMerchant: 1,
+      settlementDate: 'd',
+      isPaymentSettledToMerchant: true,
+      processedAmount: 1,
+      token: 't',
+      cardInformationSaved: false,
+      payToStatus: 'p',
+      subCardTypeString: 's',
+      sku1: 'a',
+      sku2: 'b',
+      additionalData: { authCode: 'A1', rrn: 'R1', stan: 'S1', extra: 1 },
+      somethingNew: { a: 1 },
+    };
+    expect(verifyCallback(body({}, response), context)).toEqual(valid);
   });
 });

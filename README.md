@@ -149,7 +149,7 @@ Plain one-line `console.log` (accepted, valid) and `console.warn` (refused, inva
 - `checkout refused: bot check failed <Turnstile error codes>`
 - `callback refused: token missing or invalid (<no t | malformed | bad-signature | expired | no amount>)`
 - `callback refused: body is not JSON (payment <id>)`
-- `callback refused: validationCode did not match payment <id> (<the reason, from `verifyCallback`in`src/lib/zenpay.ts`>)`
+- `callback refused: validationCode did not match payment <id> (<the reason>)`
 - `callback valid: payment <id> status <n>`
 - `payment <id> <paid|failed> from <callback|lookup>`
 - `payment <id> unconfirmed after <n> seconds`
