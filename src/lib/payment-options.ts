@@ -1,5 +1,3 @@
-import type { ZpAuthoriseParams } from '@zp-hcp/shared';
-
 /** The payment methods and plugin options every launch carries. Change them here. */
 export const PAYMENT_OPTIONS = {
   allowBankAcOneOffPayment: false,
@@ -11,4 +9,6 @@ export const PAYMENT_OPTIONS = {
   allowCardTokenisePayment: false,
   allowWeChatOneOffPayment: true,
   allowGooglePayOneOffPayment: true,
-} satisfies Partial<ZpAuthoriseParams>;
+} satisfies Record<string, boolean>;
+
+export type PaymentOptions = typeof PAYMENT_OPTIONS;

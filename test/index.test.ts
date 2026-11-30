@@ -1,8 +1,9 @@
-import { createZpCallbackUrlToken, sha3512, verifyZpCallback, verifyZpCallbackUrlToken } from '@zp-hcp/server';
 import { env, exports } from 'cloudflare:workers';
 import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import products from '../public/products.json';
+import { createCallbackToken, verifyCallbackToken } from '../src/lib/callback-token';
+import { sha3512, verifyCallback } from '../src/lib/zenpay';
 import type { PaymentView } from '../src/payment';
 
 const shop = 'https://shop.example.com';
@@ -47,7 +48,7 @@ const launch = async (items = defaultItems): Promise<Launch> => {
 };
 
 const tokenFor = (merchantUniquePaymentId: string) =>
-  createZpCallbackUrlToken({ mode: 0, merchantUniquePaymentId, timestamp: '2026-11-09T01:02:03', paymentAmount: 150.53 }, callbackSecret, {
+  createCallbackToken({ mode: 0, merchantUniquePaymentId, timestamp: '2026-11-09T01:02:03', paymentAmount: 150.53 }, callbackSecret, {
     expiresInSeconds: 3600,
   });
 
@@ -178,7 +179,7 @@ describe('POST /api/v1/checkout', () => {
     const catalogueTotal = priceOf(items);
     expect(catalogueTotal).toBeGreaterThan(0);
     expect(body.paymentAmount).toBe(catalogueTotal);
-    const token = verifyZpCallbackUrlToken(new URL(body.callbackUrl).searchParams.get('t') ?? '', callbackSecret);
+    const token = verifyCallbackToken(new URL(body.callbackUrl).searchParams.get('t') ?? '', callbackSecret);
     expect(token.ok && token.payload).toMatchObject({
       mode: 0,
       merchantUniquePaymentId: body.merchantUniquePaymentId,
@@ -203,11 +204,11 @@ describe('POST /api/v1/checkout', () => {
     expect(callbackUrl.startsWith('https://hpp-demo.zenithpayments.support/api/v1/callback?t=')).toBe(true);
     expect(redirectUrl).toBe('https://hpp-demo.zenithpayments.support/result');
     const t = new URL(callbackUrl).searchParams.get('t') ?? '';
-    expect(verifyZpCallbackUrlToken(t, callbackSecret).ok).toBe(true);
+    expect(verifyCallbackToken(t, callbackSecret).ok).toBe(true);
     setClock(T0 + 7 * DAY - SECOND);
-    expect(verifyZpCallbackUrlToken(t, callbackSecret).ok).toBe(true);
+    expect(verifyCallbackToken(t, callbackSecret).ok).toBe(true);
     setClock(T0 + 7 * DAY + SECOND);
-    expect(verifyZpCallbackUrlToken(t, callbackSecret)).toEqual({ ok: false, reason: 'expired' });
+    expect(verifyCallbackToken(t, callbackSecret)).toEqual({ ok: false, reason: 'expired' });
   });
 
   test('records the payment as pending with the catalogue total', async () => {
@@ -661,7 +662,7 @@ describe('/api/v1/checkout/:mupid', () => {
 
   test('refuses a token that carries no amount', async () => {
     const mupid = 'mupidNoAmountTestPayment';
-    const token = createZpCallbackUrlToken({ mode: 0, merchantUniquePaymentId: mupid, timestamp: '2026-11-09T01:02:03' }, callbackSecret);
+    const token = createCallbackToken({ mode: 0, merchantUniquePaymentId: mupid, timestamp: '2026-11-09T01:02:03' }, callbackSecret);
     expect((await poll(mupid, token)).status).toBe(404);
   });
 
@@ -749,7 +750,7 @@ describe('POST /api/v1/callback', () => {
   });
 
   test('answers 404 for a token without an amount', async () => {
-    expect((await post(`/api/v1/callback?t=${createZpCallbackUrlToken(payment, callbackSecret)}`, {})).status).toBe(404);
+    expect((await post(`/api/v1/callback?t=${createCallbackToken(payment, callbackSecret)}`, {})).status).toBe(404);
   });
 
   test('answers 200 OK for a good token and a valid validationCode', async () => {
@@ -759,7 +760,7 @@ describe('POST /api/v1/callback', () => {
       ['test-api-key', 'test-username', 'test-password', '0', '15053', merchantUniquePaymentId, paymentReference].join('|'),
     );
     const body = { validationCode, response: { merchantUniquePaymentId, paymentReference, paymentStatus: 3 } };
-    expect(verifyZpCallback({ mode: 0, body }, { ...credentials, paymentAmount: 150.53, merchantUniquePaymentId }).isValid).toBe(true);
+    expect(verifyCallback(body, { ...credentials, paymentAmount: 150.53, merchantUniquePaymentId }).isValid).toBe(true);
 
     const logged = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const response = await post(`/api/v1/callback?t=${tokenFor(merchantUniquePaymentId)}`, body);

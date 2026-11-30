@@ -42,12 +42,11 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "test": "vitest run",
-    "check:shared": "node scripts/check-shared.mjs"
+    "check:no-zp-hcp": "node scripts/check-no-zp-hcp.mjs"
   },
   "dependencies": {
     "@hono/zod-validator": "0.9.1",
-    "@zp-hcp/server": "0.0.15",
-    "@zp-hcp/shared": "0.0.15",
+    "@noble/hashes": "2.4.0",
     "hono": "4.13.20",
     "hono-rate-limiter": "0.5.4",
     "zod": "4.6.7"

@@ -1,4 +1,4 @@
-import { ZP_PAYMENT_STATUS } from '@zp-hcp/server';
+import { PAYMENT_STATUS } from './zenpay';
 
 /** What the Worker records for a payment. `paid` and `failed` are final; `unconfirmed` means ZenPay did not answer in time. */
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'unconfirmed';
@@ -8,17 +8,17 @@ export type Outcome = 'paid' | 'failed' | 'pending';
 
 /**
  * Maps the numeric `paymentStatus` of a callback.
- * Source: `ZP_PAYMENT_STATUS` in `@zp-hcp/server` and the callback payload reference in the ZenPay docs (hosted checkout, callbacks):
+ * Source: the callback payload reference in the ZenPay docs (hosted checkout, callbacks):
  * 3 Successful; 1 Error, 4 Failed and 5 Cancelled end without a payment; 0 Pending and 7 InProgress are not final.
  * 6 Suppressed is documented as a value but not as final, so it stays pending, like a missing status.
  */
 export function outcomeFromCallback(paymentStatus: number | undefined): Outcome {
   switch (paymentStatus) {
-    case ZP_PAYMENT_STATUS.Successful:
+    case PAYMENT_STATUS.Successful:
       return 'paid';
-    case ZP_PAYMENT_STATUS.Error:
-    case ZP_PAYMENT_STATUS.Failed:
-    case ZP_PAYMENT_STATUS.Cancelled:
+    case PAYMENT_STATUS.Error:
+    case PAYMENT_STATUS.Failed:
+    case PAYMENT_STATUS.Cancelled:
       return 'failed';
     default:
       return 'pending';

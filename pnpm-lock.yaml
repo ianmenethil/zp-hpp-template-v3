@@ -178,12 +178,9 @@ importers:
       '@hono/zod-validator':
         specifier: 0.9.1
         version: 0.9.1(hono@4.13.20)(zod@4.6.7)
-      '@zp-hcp/server':
-        specifier: 0.0.15
-        version: 0.0.15
-      '@zp-hcp/shared':
-        specifier: 0.0.15
-        version: 0.0.15
+      '@noble/hashes':
+        specifier: 2.4.0
+        version: 2.4.0
       hono:
         specifier: 4.13.20
         version: 4.13.20
@@ -951,12 +948,6 @@ packages:
 
   '@vitest/spy@5.1.1':
     resolution: {integrity: sha512-6K8C6alQG1/Yc8/ZI22iJS7JEsxPdVzqtqDq+/xM4Z0mGVykemMVjLhqMy/q6/IHYG3kKD8hKSwRen/ZdyI9vQ==}
-
-  '@zp-hcp/server@0.0.15':
-    resolution: {integrity: sha1-I3S9O9jxqen62zW6bQ19J+FMXDk=, tarball: https://cdn.zenithpayments.support/sdk/zp-hcp/zp-hcp-server-0.0.15.tgz}
-
-  '@zp-hcp/shared@0.0.15':
-    resolution: {integrity: sha1-L4OJlAgaiU1/UG50GFbUaU7L6Yw=, tarball: https://cdn.zenithpayments.support/sdk/zp-hcp/zp-hcp-shared-0.0.15.tgz}
 
   abort-controller@3.0.0:
     resolution: {integrity: sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg==}
@@ -2287,13 +2278,6 @@ snapshots:
       vite: 8.3.8(esbuild@0.28.2)
 
   '@vitest/spy@5.1.1': {}
-
-  '@zp-hcp/server@0.0.15':
-    dependencies:
-      '@noble/hashes': 2.4.0
-      zod: 4.6.7
-
-  '@zp-hcp/shared@0.0.15': {}
 
   abort-controller@3.0.0:
     dependencies:

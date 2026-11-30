@@ -1,8 +1,8 @@
 import { zValidator } from '@hono/zod-validator';
-import { verifyZpCallbackUrlToken } from '@zp-hcp/server';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import * as z from 'zod';
+import { verifyCallbackToken } from '../lib/callback-token';
 import { allowedWebsite } from '../middleware/allowed-website';
 import { rateLimit } from '../middleware/rate-limit';
 import type { PaymentRef } from '../payment';
@@ -28,7 +28,7 @@ const checkToken = createMiddleware<{ Bindings: CloudflareBindings; Variables: {
     refuse('token missing');
     return c.body(null, 404);
   }
-  const token = verifyZpCallbackUrlToken(t, c.env.CALLBACK_TOKEN_SECRET);
+  const token = verifyCallbackToken(t, c.env.CALLBACK_TOKEN_SECRET);
   if (!token.ok) {
     refuse(`token invalid (${token.reason})`);
     return c.body(null, 404);

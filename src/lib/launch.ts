@@ -1,7 +1,7 @@
-import { createZpCallbackUrlToken, createZpFingerprint, ZP_PLUGIN_MODE } from '@zp-hcp/server';
-import { createZpMupid, createZpTimestamp, type ZpAuthoriseParams } from '@zp-hcp/shared';
-import { PAYMENT_OPTIONS } from './payment-options';
+import { createCallbackToken } from './callback-token';
+import { PAYMENT_OPTIONS, type PaymentOptions } from './payment-options';
 import { RETENTION_SECONDS } from './retention';
+import { createFingerprint, createMupid, createTimestamp, MAKE_PAYMENT } from './zenpay';
 
 interface LaunchDetails {
   paymentAmount: number;
@@ -21,6 +21,23 @@ interface LaunchCredentials {
   callbackTokenSecret: string;
 }
 
+/** What the browser passes to `zpPayment`. */
+export interface Launch extends PaymentOptions {
+  mode: typeof MAKE_PAYMENT;
+  paymentAmount: number;
+  merchantUniquePaymentId: string;
+  timestamp: string;
+  url: string;
+  apiKey: string;
+  merchantCode: string;
+  fingerprint: string;
+  callbackUrl: string;
+  redirectUrl: string;
+  customerName: string;
+  customerEmail: string;
+  customerReference: string;
+}
+
 /**
  * Creates everything the plugin needs to launch one payment (mode 0, a one-off payment), so the browser passes it straight to `zpPayment`:
  * the checkout address, API key and merchant code (the plugin's own client-side values), the payment ID, timestamp, fingerprint, signed
@@ -29,17 +46,16 @@ interface LaunchCredentials {
 export function createLaunch(
   { paymentAmount, customer, workerUrl, checkoutUrl }: LaunchDetails,
   { apiKey, merchantCode, username, password, callbackTokenSecret }: LaunchCredentials,
-): ZpAuthoriseParams {
+): Launch {
   const payment = {
-    mode: ZP_PLUGIN_MODE.MakePayment,
+    mode: MAKE_PAYMENT,
     paymentAmount,
-    merchantUniquePaymentId: createZpMupid(),
-    timestamp: createZpTimestamp(),
+    merchantUniquePaymentId: createMupid(),
+    timestamp: createTimestamp(),
   };
-  const { fingerprint, message } = createZpFingerprint({ ...payment, apiKey, username, password });
-  if (!fingerprint) throw new Error(`Could not create the fingerprint: ${message ?? 'no reason given'}`);
+  const fingerprint = createFingerprint({ ...payment, apiKey, username, password });
   const callbackUrl = new URL('/api/v1/callback', workerUrl);
-  callbackUrl.searchParams.set('t', createZpCallbackUrlToken(payment, callbackTokenSecret, { expiresInSeconds: RETENTION_SECONDS }));
+  callbackUrl.searchParams.set('t', createCallbackToken(payment, callbackTokenSecret, { expiresInSeconds: RETENTION_SECONDS }));
   return {
     ...PAYMENT_OPTIONS,
     ...payment,

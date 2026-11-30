@@ -1,8 +1,9 @@
 import { zValidator } from '@hono/zod-validator';
-import { verifyZpCallback, verifyZpCallbackUrlToken, ZP_PLUGIN_MODE, type ZpVerifyCallbackInput } from '@zp-hcp/server';
 import { Hono } from 'hono';
 import * as z from 'zod';
+import { verifyCallbackToken } from '../lib/callback-token';
 import { outcomeFromCallback } from '../lib/payment-status';
+import { verifyCallback } from '../lib/zenpay';
 import { rateLimit } from '../middleware/rate-limit';
 
 const refuseToken = (reason: string) => console.warn(`callback refused: token missing or invalid (${reason})`);
@@ -16,7 +17,7 @@ const callback = new Hono<{ Bindings: CloudflareBindings }>().post(
     return c.body(null, 404);
   }),
   async (c) => {
-    const token = verifyZpCallbackUrlToken(c.req.valid('query').t, c.env.CALLBACK_TOKEN_SECRET);
+    const token = verifyCallbackToken(c.req.valid('query').t, c.env.CALLBACK_TOKEN_SECRET);
     if (!token.ok) {
       refuseToken(token.reason);
       return c.body(null, 404);
@@ -31,12 +32,11 @@ const callback = new Hono<{ Bindings: CloudflareBindings }>().post(
       console.warn(`callback refused: body is not JSON (payment ${merchantUniquePaymentId})`);
       return c.text('OK');
     }
-    // verifyZpCallback checks the body's shape itself.
-    const input = { mode: ZP_PLUGIN_MODE.MakePayment, body } as ZpVerifyCallbackInput & { mode: 0 };
+    // verifyCallback checks the body's shape itself.
     const auth = { apiKey: c.env.ZENPAY_API_KEY, username: c.env.ZENPAY_USERNAME, password: c.env.ZENPAY_PASSWORD };
-    const result = verifyZpCallback(input, { ...auth, paymentAmount, merchantUniquePaymentId });
+    const result = verifyCallback(body, { ...auth, paymentAmount, merchantUniquePaymentId });
     if (result.isValid) {
-      const { paymentStatus, paymentReference } = input.body.response;
+      const { paymentStatus, paymentReference } = result.response;
       console.log(`callback valid: payment ${merchantUniquePaymentId} status ${paymentStatus}`);
       await c.env.PAYMENTS.getByName(merchantUniquePaymentId).settle(
         { mupid: merchantUniquePaymentId, amount: Number(paymentAmount) },
@@ -45,9 +45,7 @@ const callback = new Hono<{ Bindings: CloudflareBindings }>().post(
         Date.now(),
       );
     } else {
-      console.warn(
-        `callback refused: validationCode did not match payment ${merchantUniquePaymentId} (${result.message ?? 'no reason given'})`,
-      );
+      console.warn(`callback refused: validationCode did not match payment ${merchantUniquePaymentId} (${result.message})`);
     }
     return c.text('OK');
   },
