@@ -2,7 +2,7 @@
 
 A Cloudflare Worker for ZenPay's Hosted Payment Page (HPP) plugin, for a product checkout: every payment is mode 0, a one-off payment. It talks to three parties only: the shopper's browser, the Worker and ZenPay. The one outside call it makes besides ZenPay is Cloudflare Turnstile's bot check.
 
-The shop page opens the payment window with the v3 plugin, `$.zpPayment(options).init()`, which needs jQuery and Bootstrap 5. This template uses no `@zp-hcp` package: the fingerprint and the callback check are in `src/lib/zenpay.ts`, the signed token is in `src/lib/callback-token.ts`, and SHA3-512, which Cloudflare's runtime does not have, comes from `@noble/hashes`. [zp-hpp-template](https://github.com/ianmenethil/zp-hpp-template) is the same shop built on the `@zp-hcp` packages. `pnpm run check:no-zp-hcp` fails when any file other than this README mentions `zp-hcp`.
+The shop page opens the payment window with the v3 plugin, `$.zpPayment(options).init()`, which needs jQuery and Bootstrap 5. This template uses no `@zp-hcp` package: the fingerprint and the callback check are in `src/lib/zenpay.ts`, the signed token is in `src/lib/callback-token.ts`, and SHA3-512, which Cloudflare's runtime does not have, comes from `@noble/hashes`. [zp-hpp-template](https://github.com/ianmenethil/zp-hpp-template) is the same shop built on the `@zp-hcp` packages. `pnpm run check:packages` fails when any file other than this README mentions `zp-hcp`.
 
 `public/index.html` loads the plugin's `zenpay.payment.css` and `zenpay.payment.bs5.js` from `https://cdnuat.b2bpay.com.au`, the B2BPay sandbox CDN. For another program or environment, change that address together with `ZENPAY_CHECKOUT_URL` and `ZENPAY_API_URL`.
 
@@ -103,13 +103,13 @@ What to expect:
 - `public/index.html`, `public/result.html` and the shared `public/css/styles.css`, which holds the Zenith design tokens (light and dark, through `<html data-theme>`).
 - `public/js/`: browser scripts with no framework and no build step. `theme.js` is a plain script in the page head so the theme is set before the first paint; the others are ES modules: `catalogue.js` (products and money), `turnstile.js` (the widget), `checkout.js` (the shop) and `result.js` (the result page).
 - `public/assets/`: the Zenith logo and favicon files, one for each theme.
-- `scripts/check-no-zp-hcp.mjs`: the check behind `pnpm run check:no-zp-hcp`.
+- `scripts/check-packages.mjs`: the check behind `pnpm run check:packages`.
 
 ## Scripts
 
 - `pnpm run dev`: runs the Worker on your computer at `https://localhost:7000`. Local secrets go in `.dev.vars`.
 - `pnpm run deploy`: deploys the template defaults (the top level of `wrangler.jsonc`) to Cloudflare. `pnpm run deploy --env demo` deploys the demo environment.
-- `pnpm run check:no-zp-hcp`: fails when a file other than `README.md` mentions `zp-hcp`, in code, tests, config or the lockfile.
+- `pnpm run check:packages`: fails when a file other than `README.md` mentions `zp-hcp`, in code, tests, config or the lockfile.
 - `pnpm run typecheck`: checks the TypeScript of the Worker and the tests.
 - `pnpm run lint`: checks the code with ESLint and typescript-eslint. Any warning fails it.
 - `pnpm run format`: rewrites the files with Prettier.

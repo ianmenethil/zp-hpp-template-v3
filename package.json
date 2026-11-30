@@ -42,7 +42,7 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "test": "vitest run",
-    "check:no-zp-hcp": "node scripts/check-no-zp-hcp.mjs"
+    "check:packages": "node scripts/check-packages.mjs"
   },
   "dependencies": {
     "@hono/zod-validator": "0.9.1",

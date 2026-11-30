@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createCallbackToken, verifyCallbackToken } from '../src/lib/callback-token';
 import { amountToCents, createFingerprint, createMupid, createTimestamp, sha3512, verifyCallback } from '../src/lib/zenpay';
 
-// Every expected value below was produced by @zp-hcp/server 0.0.15 for the same inputs, then written down here, so these tests prove the
-// template's own code gives the answers ZenPay's reference library gives.
+// Every expected value below was produced by ZenPay's reference library (version 0.0.15) for the same inputs, then written down here, so
+// these tests prove the template's own code gives the answers that library gives.
 
 const credentials = { apiKey: 'test-api-key', username: 'test-username', password: 'test-password' };
 const secret = 'test-callback-token-secret-0123456789abcdef';
