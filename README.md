@@ -2,7 +2,7 @@
 
 A Cloudflare Worker for ZenPay's Hosted Payment Page (HPP) plugin, for a product checkout: every payment is mode 0, a one-off payment. It talks to three parties only: the shopper's browser, the Worker and ZenPay. The one outside call it makes besides ZenPay is Cloudflare Turnstile's bot check.
 
-The shop page opens the payment window with the v3 plugin, `$.zpPayment(options).init()`, which needs jQuery and Bootstrap 5. [zp-hpp-template](https://github.com/ianmenethil/zp-hpp-template) is the same Worker with the current plugin. Only `public/index.html` and `public/js/checkout.js` differ; `pnpm run check:shared` fails when any other file differs from a zp-hpp-template checkout.
+The shop page opens the payment window with the v3 plugin, `$.zpPayment(options).init()`, which needs jQuery and Bootstrap 5. This template uses no `@zp-hcp` package: the fingerprint and the callback check are in `src/lib/zenpay.ts`, the signed token is in `src/lib/callback-token.ts`, and SHA3-512, which Cloudflare's runtime does not have, comes from `@noble/hashes`. [zp-hpp-template](https://github.com/ianmenethil/zp-hpp-template) is the same shop built on the `@zp-hcp` packages. `pnpm run check:no-zp-hcp` fails when any file other than this README mentions `zp-hcp`.
 
 `public/index.html` loads the plugin's `zenpay.payment.css` and `zenpay.payment.bs5.js` from `https://cdnuat.b2bpay.com.au`, the B2BPay sandbox CDN. For another program or environment, change that address together with `ZENPAY_CHECKOUT_URL` and `ZENPAY_API_URL`.
 
@@ -10,7 +10,7 @@ The status of a payment comes only from the Worker: from a ZenPay callback that 
 
 ## Routes
 
-- `POST /api/v1/checkout` (`src/routes/checkout.ts`) with `{ turnstileToken, items: [{ id, quantity }], customer: { name, email, reference? } }` prices the cart and returns the whole launch, which the browser passes to `$.zpPayment`. The Worker prices the cart from the catalogue (below), so the browser never sends an amount. The launch (`ZpAuthoriseParams` from `@zp-hcp/shared`, built in `src/lib/launch.ts`) holds `url` (the checkout address), `apiKey`, `merchantCode`, `mode` (always 0), `paymentAmount`, `merchantUniquePaymentId`, `timestamp`, `fingerprint`, `callbackUrl`, `redirectUrl` (`/result` on the Worker's own origin), `customerName`, `customerEmail`, `customerReference` (the reference, or the payment ID when it is empty) and the payment options from `src/lib/payment-options.ts`. The API key is the plugin's own client-side value; the username, the password and the callback secret never leave the Worker. It then records the payment as pending. The customer's details only fill the launch: they are not stored in the payment record and never logged.
+- `POST /api/v1/checkout` (`src/routes/checkout.ts`) with `{ turnstileToken, items: [{ id, quantity }], customer: { name, email, reference? } }` prices the cart and returns the whole launch, which the browser passes to `$.zpPayment`. The Worker prices the cart from the catalogue (below), so the browser never sends an amount. The launch (the `Launch` type, built in `src/lib/launch.ts`) holds `url` (the checkout address), `apiKey`, `merchantCode`, `mode` (always 0), `paymentAmount`, `merchantUniquePaymentId`, `timestamp`, `fingerprint`, `callbackUrl`, `redirectUrl` (`/result` on the Worker's own origin), `customerName`, `customerEmail`, `customerReference` (the reference, or the payment ID when it is empty) and the payment options from `src/lib/payment-options.ts`. The API key is the plugin's own client-side value; the username, the password and the callback secret never leave the Worker. It then records the payment as pending. The customer's details only fill the launch: they are not stored in the payment record and never logged.
 - The request is checked with Zod: at least one item; each `id` unique and in the catalogue; each `quantity` a whole number from 1 to 10; `name` 1 to 100 characters; `email` valid and at most 254 characters; `reference` optional, at most 50 characters. Anything else answers 400.
 - `POST /api/v1/callback?t=<token>` (`src/routes/callback.ts`) is ZenPay's callback. `t` is an HMAC-signed token from `POST /api/v1/checkout` that carries the mode, amount, payment ID and timestamp, and is valid for 7 days. A callback that passes the `t` check and the `validationCode` check is recorded as paid or failed. Repeat callbacks answer `200 OK` and change nothing once the status is final.
 - `PATCH /api/v1/checkout/:mupid` (`src/routes/checkout-status.ts`) with `{ reported }` is the shopper's return. `reported` holds the five safe fields of ZenPay's redirect (below). It works once: the first accepted call stores them as "browser reported" and sets the returned time; a later call answers 409 and changes nothing.
@@ -53,7 +53,7 @@ The lookup is `GET {ZENPAY_API_URL}/v2/payments/uniqueId/{mupid}` with the `Api-
 
 Status mapping (`src/lib/payment-status.ts`):
 
-- A callback's numeric `paymentStatus` (`ZP_PAYMENT_STATUS` in `@zp-hcp/server`, and the ZenPay hosted checkout callback reference): `3` is paid; `1` Error, `4` Failed and `5` Cancelled are failed; `0` Pending, `7` InProgress and `6` Suppressed stay pending.
+- A callback's numeric `paymentStatus` (`PAYMENT_STATUS` in `src/lib/zenpay.ts`, from the ZenPay hosted checkout callback reference): `3` is paid; `1` Error, `4` Failed and `5` Cancelled are failed; `0` Pending, `7` InProgress and `6` Suppressed stay pending.
 - The lookup's text `paymentStatus` (ZenPay Payments API): `Successful`, including its Refunded and Recalled forms, is paid; `Failed`, `Cancelled` and `Error` are failed; `Pending`, `Submitted`, `InProgress`, `Pending 3DS check`, `Suppressed` and anything unknown stay pending.
 
 ## Set up
@@ -95,7 +95,7 @@ What to expect:
 - `src/index.ts`: the Hono app, its middleware and the error handlers; it exports the `Payment` class.
 - `src/payment.ts`: the Durable Object, one payment each.
 - `src/routes/checkout.ts`, `checkout-status.ts`, `callback.ts`: one file per route.
-- `src/lib/launch.ts`: creates a launch. `catalogue.ts`: prices a cart. `payment-options.ts`: the payment methods and plugin options. `payment-status.ts`: the status mapping. `zenpay-lookup.ts`: the REST lookup. `retention.ts`: the 7 days.
+- `src/lib/launch.ts`: creates a launch. `zenpay.ts`: the fingerprint, the callback check and SHA3-512. `callback-token.ts`: the signed token. `catalogue.ts`: prices a cart. `payment-options.ts`: the payment methods and plugin options. `payment-status.ts`: the status mapping. `zenpay-lookup.ts`: the REST lookup. `retention.ts`: the 7 days.
 - `src/routes/shop-page.ts`: `GET /`, the shop page with the Turnstile site key written in.
 - `src/middleware/`: `allowed-website.ts`, `rate-limit.ts` and `bot-check.ts`.
 - `public/products.json`: the catalogue.
@@ -103,13 +103,13 @@ What to expect:
 - `public/index.html`, `public/result.html` and the shared `public/css/styles.css`, which holds the Zenith design tokens (light and dark, through `<html data-theme>`).
 - `public/js/`: browser scripts with no framework and no build step. `theme.js` is a plain script in the page head so the theme is set before the first paint; the others are ES modules: `catalogue.js` (products and money), `turnstile.js` (the widget), `checkout.js` (the shop) and `result.js` (the result page).
 - `public/assets/`: the Zenith logo and favicon files, one for each theme.
-- `scripts/check-shared.mjs`: the drift check behind `pnpm run check:shared`.
+- `scripts/check-no-zp-hcp.mjs`: the check behind `pnpm run check:no-zp-hcp`.
 
 ## Scripts
 
 - `pnpm run dev`: runs the Worker on your computer at `https://localhost:7000`. Local secrets go in `.dev.vars`.
 - `pnpm run deploy`: deploys the template defaults (the top level of `wrangler.jsonc`) to Cloudflare. `pnpm run deploy --env demo` deploys the demo environment.
-- `pnpm run check:shared`: fails when a file other than the shop page, `README.md`, `package.json`, `wrangler.jsonc` and `worker-configuration.d.ts` differs from a zp-hpp-template checkout (default `../zp-hpp-template`, or the path given after the command).
+- `pnpm run check:no-zp-hcp`: fails when a file other than `README.md` mentions `zp-hcp`, in code, tests, config or the lockfile.
 - `pnpm run typecheck`: checks the TypeScript of the Worker and the tests.
 - `pnpm run lint`: checks the code with ESLint and typescript-eslint. Any warning fails it.
 - `pnpm run format`: rewrites the files with Prettier.
@@ -149,7 +149,7 @@ Plain one-line `console.log` (accepted, valid) and `console.warn` (refused, inva
 - `checkout refused: bot check failed <Turnstile error codes>`
 - `callback refused: token missing or invalid (<no t | malformed | bad-signature | expired | no amount>)`
 - `callback refused: body is not JSON (payment <id>)`
-- `callback refused: validationCode did not match payment <id> (<reason from @zp-hcp/server>)`
+- `callback refused: validationCode did not match payment <id> (<the reason, from `verifyCallback`in`src/lib/zenpay.ts`>)`
 - `callback valid: payment <id> status <n>`
 - `payment <id> <paid|failed> from <callback|lookup>`
 - `payment <id> unconfirmed after <n> seconds`
