@@ -222,32 +222,30 @@ function validateField(input) {
  * @returns {{ isSuccess: boolean, message?: string }} The plugin's answer.
  */
 function openPlugin(launch) {
-  return window.jQuery
-    .zpPayment({
-      url: launch.url,
-      apiKey: launch.apiKey,
-      merchantCode: launch.merchantCode,
-      fingerprint: launch.fingerprint,
-      timestamp: launch.timestamp,
-      merchantUniquePaymentId: launch.merchantUniquePaymentId,
-      mode: launch.mode,
-      paymentAmount: launch.paymentAmount,
-      callbackUrl: launch.callbackUrl,
-      redirectUrl: launch.redirectUrl,
-      customerName: launch.customerName,
-      customerEmail: launch.customerEmail,
-      customerReference: launch.customerReference,
-      allowCardOneOffPayment: launch.allowCardOneOffPayment,
-      allowApplePayOneOffPayment: launch.allowApplePayOneOffPayment,
-      allowGooglePayOneOffPayment: launch.allowGooglePayOneOffPayment,
-      allowUnionPayOneOffPayment: launch.allowUnionPayOneOffPayment,
-      allowAliPayPlusOneOffPayment: launch.allowAliPayPlusOneOffPayment,
-      allowWeChatOneOffPayment: launch.allowWeChatOneOffPayment,
-      allowBankAcOneOffPayment: launch.allowBankAcOneOffPayment,
-      allowPayIdOneOffPayment: launch.allowPayIdOneOffPayment,
-      allowCardTokenisePayment: launch.allowCardTokenisePayment,
-    })
-    .init();
+  return $.zpPayment({
+    url: launch.url,
+    apiKey: launch.apiKey,
+    merchantCode: launch.merchantCode,
+    fingerprint: launch.fingerprint,
+    timestamp: launch.timestamp,
+    merchantUniquePaymentId: launch.merchantUniquePaymentId,
+    mode: launch.mode,
+    paymentAmount: launch.paymentAmount,
+    callbackUrl: launch.callbackUrl,
+    redirectUrl: launch.redirectUrl,
+    customerName: launch.customerName,
+    customerEmail: launch.customerEmail,
+    customerReference: launch.customerReference,
+    allowCardOneOffPayment: launch.allowCardOneOffPayment,
+    allowApplePayOneOffPayment: launch.allowApplePayOneOffPayment,
+    allowGooglePayOneOffPayment: launch.allowGooglePayOneOffPayment,
+    allowUnionPayOneOffPayment: launch.allowUnionPayOneOffPayment,
+    allowAliPayPlusOneOffPayment: launch.allowAliPayPlusOneOffPayment,
+    allowWeChatOneOffPayment: launch.allowWeChatOneOffPayment,
+    allowBankAcOneOffPayment: launch.allowBankAcOneOffPayment,
+    allowPayIdOneOffPayment: launch.allowPayIdOneOffPayment,
+    allowCardTokenisePayment: launch.allowCardTokenisePayment,
+  }).init();
 }
 
 /**
