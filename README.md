@@ -113,7 +113,7 @@ What to expect:
 - `pnpm run typecheck`: checks the TypeScript of the Worker and the tests.
 - `pnpm run lint`: checks the code with ESLint and typescript-eslint. Any warning fails it.
 - `pnpm run format`: rewrites the files with Prettier.
-- `pnpm run test`: runs the tests (`test/index.test.ts`) inside the Workers runtime with Vitest and `@cloudflare/vitest-plugin`. They check the routes, the guards, the payment record, the log lines and that the pages are served. The tests use fake secrets from `vitest.config.ts`, a fake Turnstile answer and a fake ZenPay REST API, and they move the Worker's clock instead of waiting, so they call nothing outside.
+- `pnpm run test`: runs the tests (`test/index.test.ts` for the routes, `test/zenpay.test.ts` for the fingerprint, the signed token and the callback check) inside the Workers runtime with Vitest and `@cloudflare/vitest-plugin`. They check the routes, the guards, the payment record, the log lines and that the pages are served. The tests use fake secrets from `vitest.config.ts`, a fake Turnstile answer and a fake ZenPay REST API, and they move the Worker's clock instead of waiting, so they call nothing outside.
 - `pnpm run cf-typegen`: rewrites `worker-configuration.d.ts` after you change `wrangler.jsonc`.
 
 ## What guards the Worker
@@ -135,7 +135,7 @@ On `POST /api/v1/checkout`, in this order (`src/middleware/`):
 
 On `/api/v1/checkout/:mupid`, in this order: the same website check, then the `STATUS_LIMITER` binding (60 requests a minute for each visitor, 429 after that), then the token check, then (for `PATCH`) the Zod check of `{ reported }`: the five fields are strings of at most 100 characters, and a reported payment ID must equal `:mupid` (400 otherwise).
 
-`/api/v1/callback` first goes through the `CALLBACK_LIMITER` binding (60 requests a minute for each visitor, 429 after that). It then answers 404 unless `t` is a valid, unexpired token for a payment with an amount. After that it always answers `200 OK` without detail, whether or not the body is JSON and the `validationCode` matches.
+`/api/v1/callback` first answers 404 unless `t` is a valid, unexpired token for a one-off payment with an amount. It then goes through the `CALLBACK_LIMITER` binding (60 requests a minute for each payment, 429 after that). The limit counts by payment, not by sender, because every callback comes from ZenPay's servers. After that it always answers `200 OK` without detail, whether or not the body is JSON and the `validationCode` matches.
 
 ## What the Worker logs
 
@@ -147,7 +147,7 @@ Plain one-line `console.log` (accepted, valid) and `console.warn` (refused, inva
 - `callback refused: rate limit`
 - `checkout refused: invalid body`
 - `checkout refused: bot check failed <Turnstile error codes>`
-- `callback refused: token missing or invalid (<no t | malformed | bad-signature | expired | no amount>)`
+- `callback refused: token missing or invalid (<no t | malformed | bad-signature | expired | not a one-off payment | no amount>)`
 - `callback refused: body is not JSON (payment <id>)`
 - `callback refused: validationCode did not match payment <id> (<the reason>)`
 - `callback valid: payment <id> status <n>`
