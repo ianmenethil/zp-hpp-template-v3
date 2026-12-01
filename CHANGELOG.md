@@ -4,6 +4,10 @@ All notable changes to this template are listed here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- `.claude/INSTALLER.md`, a playbook an AI coding agent follows to install the template on a person's own Cloudflare account, with a pointer in the README.
+
 ### Changed
 
 - The template uses no `@zp-hcp` package: the fingerprint, the callback check and the signed token are in `src/lib/zenpay.ts` and `src/lib/callback-token.ts`, with `@noble/hashes` for SHA3-512. `pnpm run check:packages` replaces `check:shared`.

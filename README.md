@@ -58,6 +58,23 @@ Status mapping (`src/lib/payment-status.ts`):
 
 ## Set up
 
+### Install with an AI agent
+
+Instead of the steps below, paste this prompt into Claude Code, Codex, Gemini CLI, Cursor or any other AI coding agent:
+
+```text
+Install the ZenPay HPP template (v3) on my Cloudflare account by following the instructions here:
+https://raw.githubusercontent.com/ianmenethil/zp-hpp-template-v3/main/.claude/INSTALLER.md
+```
+
+The agent asks for your settings, and asks before it changes anything in your Cloudflare account. You type your ZenPay credentials into a private file yourself; the agent never sees them. To read the instructions yourself first:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ianmenethil/zp-hpp-template-v3/main/.claude/INSTALLER.md
+```
+
+### Set up by hand
+
 The top level of `wrangler.jsonc` holds the template's defaults, which the Deploy to Cloudflare button uses. The Worker gets its own `workers.dev` address, and nothing needs editing:
 
 - `ALLOWED_ORIGIN` is empty: only this Worker's own address may call the API. If your shop is on another website, set it to that website, for example `https://shop.example.com`.
