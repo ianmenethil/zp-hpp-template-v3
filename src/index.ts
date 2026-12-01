@@ -1,6 +1,5 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { showRoutes } from 'hono/dev';
 import { HTTPException } from 'hono/http-exception';
 import { requestId } from 'hono/request-id';
 import { secureHeaders } from 'hono/secure-headers';
@@ -30,7 +29,5 @@ app.onError((err, c) => {
   const status = err instanceof HTTPException ? err.status : 500;
   return c.json({ error: status === 500 ? 'Internal server error' : 'Request failed', requestId: c.get('requestId') }, status);
 });
-
-showRoutes(app);
 
 export default app;
