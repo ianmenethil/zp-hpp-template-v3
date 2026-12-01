@@ -781,14 +781,31 @@ describe('POST /api/v1/callback', () => {
     );
   });
 
-  test('rate limits to 60 a minute for one visitor, answers 429 and logs it', async () => {
+  test('answers 404 for a token of a mode other than a one-off payment and logs it', async () => {
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const visitorIp = { 'CF-Connecting-IP': '203.0.113.60' };
+    const token = createCallbackToken({ ...payment, mode: 1, paymentAmount: 150.53 }, callbackSecret);
+    expect((await post(`/api/v1/callback?t=${token}`, {})).status).toBe(404);
+    expect(warned).toHaveBeenCalledWith('callback refused: token missing or invalid (not a one-off payment)');
+  });
+
+  test('rate limits to 60 a minute for one payment, whichever address sends, answers 429 and logs it', async () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const token = tokenFor('mupidRateLimitedPayment');
     const statuses: number[] = [];
-    for (let i = 0; i < 64; i++) statuses.push((await post('/api/v1/callback?t=junk', {}, visitorIp)).status);
-    expect(statuses[0]).toBe(404);
+    for (let i = 0; i < 64; i++)
+      statuses.push((await post(`/api/v1/callback?t=${token}`, {}, { 'CF-Connecting-IP': `sender-${i}` })).status);
+    expect(statuses[0]).toBe(200);
     expect(statuses).toContain(429);
     expect(warned).toHaveBeenCalledWith('callback refused: rate limit');
+  });
+
+  test('does not rate limit one sender across payments: every callback comes from ZenPay', async () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const zenpay = { 'CF-Connecting-IP': '203.0.113.60' };
+    const statuses: number[] = [];
+    for (let i = 0; i < 64; i++) statuses.push((await post(`/api/v1/callback?t=${tokenFor(`mupidOfBusyShop${i}`)}`, {}, zenpay)).status);
+    expect(new Set(statuses)).toEqual(new Set([200]));
+    expect(warned).not.toHaveBeenCalledWith('callback refused: rate limit');
   });
 
   test('answers 200 OK and warns for a body that is not JSON', async () => {
