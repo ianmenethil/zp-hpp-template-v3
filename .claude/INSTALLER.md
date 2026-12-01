@@ -145,6 +145,7 @@ Each rule has a default, a rule for choosing, and the steps it changes. If an an
 - Where the shop page lives (question 4).
   - Default: this Worker serves it, and `ALLOWED_ORIGIN` stays empty.
   - Rule: if the person names another website, still do steps 3 to 12 with `ALLOWED_ORIGIN` empty, so the sandbox payment in step 12 can run from the demo page; step 13 then sets `ALLOWED_ORIGIN` to their website. Reason: the API only accepts calls from the one allowed website, so with their website set, the demo page on the Worker's own address could no longer make the test payment.
+  - Another website means a limit the person must hear before step 13: the template's own `/result` page stops working once `ALLOWED_ORIGIN` names another website (step 13 explains why).
   - Another website changes: step 13 runs (default: skipped); step 10 adds that website's host to the Turnstile widget's hostnames (if the person has their own widget); `<allowed-origin>` is the person's website address instead of `<site-url>` from step 13 onwards.
   - Validate the address: it must match `https://<host>` with no path, no query and no trailing slash, because the Worker compares it character for character with the browser's `Origin` header.
 - Bot check (question 5).
@@ -273,21 +274,21 @@ Then, in `public/index.html`, replace the whole address inside two lines with th
 
 Before:
 
-```html
+```text
 <link rel="stylesheet" href="https://cdnuat.b2bpay.com.au/css/zenpay.payment.css" />
 ```
 
-```html
+```text
 <script src="https://cdnuat.b2bpay.com.au/js/zenpay.payment.bs5.js"></script>
 ```
 
 After:
 
-```html
+```text
 <link rel="stylesheet" href="<plugin-css-address>" />
 ```
 
-```html
+```text
 <script src="<plugin-js-address>"></script>
 ```
 
@@ -476,7 +477,7 @@ Skip this step if the person chose the test keys in step 2, and tick it off with
 2. Widget name: any name, for example `<project-name>`. Hostnames: add `<site-host>`. If the person's shop is on another website (question 4), also add that website's host (the part of its address after `https://`). Widget mode: Managed. Leave the other options at their defaults.
 3. Ask them to create it and copy two values: the site key (public) and the secret key (private).
 4. The site key goes to you: ask them to paste it into the chat. The secret key does not: ask them to open `.wrangler/secrets.json` themselves, replace the value of `TURNSTILE_SECRET_KEY` (the test secret) with their widget's secret, and save. Reason: the site key is public in the page anyway; the secret is not.
-5. Validate the site key: it is one word of letters, digits, `_` and `-`, it starts with `0x`, and it is not Cloudflare's test key (test keys start with `1x`, `2x` or `3x`; see https://developers.cloudflare.com/turnstile/troubleshooting/testing/). If it does not look like that, ask them to copy it again.
+5. Validate the site key: it is one word of letters, digits, `_` and `-`, and it is not one of Cloudflare's test keys (they start with `1x`, `2x` or `3x`; see https://developers.cloudflare.com/turnstile/troubleshooting/testing/). If it does not look like that, ask them to copy it again.
 6. Check the secrets file did change without reading it: run the step 7 check command again; it must still print `OK`. Then ask the person to confirm in words that they replaced the test secret with their widget's secret. Reason: the check cannot tell which value is in there.
 
 Edit the top-level `"vars"` in `wrangler.jsonc`.
@@ -553,7 +554,7 @@ Done when: the person confirms the result page showed "Payment received" and tha
 
 ## Step 13. Point the API at the person's own website (skip if the Worker serves the shop page)
 
-Skip this step if the person said in question 4 that this Worker serves the shop page, and tick it off with a note "skipped, shop served by the Worker". Otherwise, set `ALLOWED_ORIGIN` to the website's address from question 4 (it was validated in step 2). Reason: from now on only that website may call the API; the demo page on the Worker's own address will be refused, which is intended.
+Skip this step if the person said in question 4 that this Worker serves the shop page, and tick it off with a note "skipped, shop served by the Worker". Otherwise, first tell the person what the setting does, and ask for a yes before you change it. From the template's code: from now on only that website may call the API, so the demo page on the Worker's own address is refused. The page ZenPay sends the shopper back to is always the Worker's own `/result` page (the launch's `redirectUrl` is built from the Worker's address), and that page reads its token from the browser tab's session storage on the Worker's address and asks the Worker for the status from the Worker's own address. A payment started from the other website stores nothing there, and the Worker's own address is no longer allowed, so that return page can no longer show the status. Payment records and ZenPay's callback are not affected. This playbook cannot fix the return page, because that would mean changing the template's code; the person needs to know this before they decide. If they say no, leave `ALLOWED_ORIGIN` empty, skip the rest of this step, and say in the final hand-over that the install uses the demo shop on the Worker's own address. If they say yes, set `ALLOWED_ORIGIN` to the website's address from question 4 (validated in step 2).
 
 Edit the top-level `"vars"` in `wrangler.jsonc`.
 
@@ -583,7 +584,7 @@ curl -sS -X POST <site-url>/api/v1/checkout -H 'Origin: <allowed-origin>' -H 'Co
 curl -sS -o /dev/null -w '%{http_code}\n' -X POST <site-url>/api/v1/checkout -H 'Origin: <site-url>' -H 'Content-Type: application/json' -d '{}'
 ```
 
-Done when: the deploy output contains `Deployed`, the first command ends with `400` (the website is allowed; the body is empty), and the second prints `403` (the Worker's own address is no longer allowed). Tell the person that their website must now call `POST <site-url>/api/v1/checkout` itself; building that page is their job and not part of this install.
+Done when: the deploy output contains `Deployed`, the first command ends with `400` (the website is allowed; the body is empty), and the second prints `403` (the Worker's own address is no longer allowed). Tell the person that their website must now call `POST <site-url>/api/v1/checkout` itself, and that the shopper's return page needs work in the template (see above); building those pages is their job and not part of this install.
 
 ## Step 14. Finish
 
@@ -613,8 +614,9 @@ Cover these points (adapt to the person's answers):
   pnpm exec wrangler secret bulk .wrangler/secrets.json
   ```
 
-  Without the file: `node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64'))" | pnpm exec wrangler secret put CALLBACK_TOKEN_SECRET`. What this does to payments still pending: every payment started before the change carries a token signed with the old secret, and the Worker now refuses it, so ZenPay's callback for that payment is answered 404 and ignored, and the shopper's result page for it can no longer read its status. Those payments are valid for 7 days, so rotate when no payment is waiting, or after 7 days from the last payment, and check any payment started before the change in ZenPay's own portal. Payments started after the change are not affected.
+  Without the file: `node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64'))" | pnpm exec wrangler secret put CALLBACK_TOKEN_SECRET` (`secret put` reads piped input; Wrangler's docs: https://developers.cloudflare.com/workers/wrangler/commands/workers/#secret-put). What this does to payments still pending: every payment started before the change carries a token signed with the old secret, and the Worker now refuses it, so ZenPay's callback for that payment is answered 404 and ignored, and the shopper's result page for it can no longer read its status. Those payments are valid for 7 days, so rotate when no payment is waiting, or after 7 days from the last payment, and check any payment started before the change in ZenPay's own portal. Payments started after the change are not affected.
 
+- If step 13 ran: only their website may call the API, the demo page on the Worker's own address no longer works, and the Worker's `/result` page cannot show the status for payments started on their website. Their return page needs work in the template; offer help only if they ask.
 - A live shop replaces the demo pages. Quote the README: `pnpm run deploy` publishes the pages with the Worker; for a live shop, delete the `public` folder, the `assets` setting in `wrangler.jsonc` and the demo page tests, and build your own pages with your own Turnstile widget's site key. Also needed: live ZenPay credentials and addresses, changed together. Do none of this yourself unless the person asks.
 - If they started with the test Turnstile keys: they are for testing only, so a live shop needs the person's own widget (step 10 shows how).
 - If rate limits ever misbehave: two Workers share a `namespace_id`. Fix: give this Worker three other numbers in `wrangler.jsonc` (step 5e) and run `pnpm run deploy`.
@@ -637,7 +639,7 @@ Each entry is: what you see, why, what to do.
 - A rate limit `namespace_id` is already in use. You see this as 429 answers that arrive too early, on this Worker or on another one of the person's: two bindings share a number, so they share counters. Cloudflare does not warn about it at deploy. Pick the next set from step 5e (`2111`/`2112`/`2113`, then `3111`/...), edit the top-level `"ratelimits"` only, run `pnpm run deploy`, and run step 11 again.
 - The deploy fails saying a required secret is missing, or asking for `--secrets-file`. `wrangler.jsonc` marks six secrets as required, and a first deploy has to bring them. Run the deploy with `--secrets-file .wrangler/secrets.json` (step 8). If the file is gone, run the creation command in step 7 again (the person types the ZenPay values again, and the Worker gets a new `CALLBACK_TOKEN_SECRET`).
 - The deploy fails with a Durable Object or SQLite error (for example `storage_type_mismatch`, or a message that the Worker already uses the `migrations` setting, or that the class already exists with other settings). A Worker with the same name already exists in the account and was set up differently, for example with an older version of this template or with another project that used the same name. Cloudflare does not let a Worker switch storage type, and a Worker can use only one of `migrations` or `exports`. Do not delete anything. Ask the person whether the existing Worker with this name is theirs and may be reused; if not, choose a new project name, set it in step 5a, and deploy again with `--secrets-file`. Do not add a `migrations` setting or a `deleted` entry to the file.
-- The deploy complains about the domain (step 8). The custom domain's main domain must be an active site in the same Cloudflare account you logged in to. A custom domain cannot be created on a name that already has a DNS record (for example a CNAME or an A record). Ask the person to delete that DNS record in the dashboard, or choose another name, then deploy again. If the account is wrong, see the first entry.
+- The deploy complains about the domain (step 8). The custom domain's main domain must be an active site in the same Cloudflare account you logged in to. A custom domain cannot be created on a name that already has a DNS record (for example a CNAME record). Ask the person to delete that DNS record in the dashboard, or choose another name, then deploy again. If the account is wrong, see the first entry.
 - A custom domain is blocked by an existing DNS record. Same as the entry above. In the dashboard: the domain's DNS page, find the record for the exact name, and delete it only with the person's yes. Then run `pnpm run deploy --secrets-file .wrangler/secrets.json` again.
 - The deploy asks for a workers.dev subdomain and you cannot answer (no keyboard in your tool). Ask the person to run `pnpm run deploy --secrets-file .wrangler/secrets.json` in their own terminal in the project folder and enter a name when asked; or to register it in the dashboard under Workers & Pages, "Your subdomain" (https://developers.cloudflare.com/workers/configuration/routing/workers-dev/), then run the deploy yourself.
 - `<site-url>/` does not answer after the step 9 retries (a certificate or DNS error, or a `1xxx` Cloudflare page). The address is still being set up, or the domain's name servers are not Cloudflare's. Wait two minutes and run the step 9 command again. For a custom domain, ask the person to confirm in the dashboard that the main domain shows as Active.
@@ -648,7 +650,7 @@ Each entry is: what you see, why, what to do.
 - `POST /api/v1/checkout` answers 400. The body failed validation: `turnstileToken` is required, `items` needs at least one product from the catalogue (each id once, quantity 1 to 10), and `customer` needs a name (1 to 100 characters) and a valid email (at most 254). Workers Logs shows `checkout refused: invalid body`. Through the demo page this means the page and the Worker are out of step; tell the person.
 - `POST /api/v1/checkout` answers 429. A visitor may make 10 checkouts a minute (status checks: 60 a minute; callbacks: 60 a minute for each payment), counted per Cloudflare location. Wait a minute and try again.
 - `POST /api/v1/checkout` answers 500, and Workers Logs shows `Could not create the fingerprint: <name> must be at least 5 characters`. One of the API key, username or password in the secrets is empty or too short. Fix the file (the person types), then upload it again with `pnpm exec wrangler secret bulk .wrangler/secrets.json`.
-- ZenPay's payment window shows an error about the payment or its signature as soon as it opens, or the lookup in Workers Logs says `lookup failed: payment <id> ZenPay answered 401`. ZenPay checks a fingerprint made from the API key, the username and the password, and the payment details. A wrong value, or credentials from a different ZenPay environment than `ZENPAY_CHECKOUT_URL` and `ZENPAY_API_URL` point to, fails that check. Ask the person to confirm with ZenPay that the four credentials belong to the environment of the two addresses (step 2), have them retype the values in the secrets file, upload it with `pnpm exec wrangler secret bulk .wrangler/secrets.json`, and try the payment again. A `403` in that log line means the merchant's permission for the REST API is off at ZenPay: the person asks ZenPay. A `404` there only means ZenPay has no such payment yet.
+- ZenPay's payment window refuses the payment, or the lookup in Workers Logs says `lookup failed: payment <id> ZenPay answered 401`. ZenPay checks a fingerprint made from the API key, the username and the password, and the payment details. A wrong value, or credentials from a different ZenPay environment than `ZENPAY_CHECKOUT_URL` and `ZENPAY_API_URL` point to, fails that check. Ask the person to confirm with ZenPay that the four credentials belong to the environment of the two addresses (step 2), have them retype the values in the secrets file, upload it with `pnpm exec wrangler secret bulk .wrangler/secrets.json`, and try the payment again. A `403` in that log line means the merchant's permission for the REST API is off at ZenPay: the person asks ZenPay. A `404` there only means ZenPay has no such payment yet.
 - The callback does not arrive. The result page falls back to the Worker's own lookup after 15 seconds, so it may still say "Payment received", but Workers Logs has no `callback valid:` line (or has `callback refused:`). Causes, in order of how often they happen: (1) a Cloudflare firewall or WAF rule on the person's domain that blocks requests with an empty User-Agent: ZenPay's callback sends none, so such a rule blocks it; ask the person to look in the dashboard under the domain's Security settings (the label may differ) for a rule that blocks an empty User-Agent, and to let `/api/v1/callback` through; (2) the payment page was opened over plain `http` or at an address other than the one the Worker answers on, so the callback address is wrong; always open `<site-url>` with `https://`; (3) the Worker runs on `localhost` or behind a tunnel (not part of this install): ZenPay cannot reach `localhost`; (4) the line says `callback refused: ...`: read the reason in the line (`token missing or invalid`, `body is not JSON`, `validationCode did not match`) and tell the person; a `validationCode did not match` means the credentials differ from the ones ZenPay hashed with, so see the fingerprint entry.
 - The result page is stuck on "Confirming your payment". The page asks the Worker every 2 seconds, for about 40 asks. The Worker decides: with no callback, it looks the payment up 15 seconds after the shopper returned, and marks it unconfirmed after 60 seconds, which the page then shows as "We could not confirm your payment yet" with a Check again button. If it stays on "Confirming" for longer, reload `/result` once; if that does not change it, look in Workers Logs for the `lookup failed:` and `callback refused:` lines and use the entries above. A result page opened in a different browser than the one that paid says the payment cannot be found in this browser: the page keeps its token in the tab's session storage, so open the result in the same browser.
 - The person gets "We could not confirm your payment yet" although ZenPay shows the payment. The callback did not reach the Worker and the lookup found nothing (or failed); see the callback entry and the `lookup failed:` lines. A callback that arrives later still sets the record, so reopening `/result` shows the final status.
