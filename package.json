@@ -1,5 +1,6 @@
 {
   "type": "module",
+  "license": "MIT",
   "cloudflare": {
     "bindings": {
       "ZENPAY_API_KEY": {

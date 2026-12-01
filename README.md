@@ -182,3 +182,7 @@ Plain one-line `console.log` (accepted, valid) and `console.warn` (refused, inva
 - `ratelimits`: the `CHECKOUT_LIMITER` binding (10 requests per 60 seconds, namespace `1111`), the `STATUS_LIMITER` binding (60 requests per 60 seconds, namespace `1112`) and the `CALLBACK_LIMITER` binding (60 requests per 60 seconds, namespace `1113`). Namespace IDs are account-wide and must be unique in your account; zp-hpp-template uses `1101` to `1103`, so both templates can run in one account.
 - `observability`: turns on Workers Logs, so console output and errors appear in the Cloudflare dashboard under the Worker's Logs.
 - `secrets.required`: the six secrets above (repeated under `env.demo`).
+
+## License
+
+Provided as is, without warranty of any kind, under the [MIT License](./LICENSE).
