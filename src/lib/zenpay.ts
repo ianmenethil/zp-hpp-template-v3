@@ -24,14 +24,13 @@ export const createMupid = (): string => bytesToBase64url(crypto.getRandomValues
 /** The timestamp ZenPay expects: UTC, `yyyy-mm-ddThh:mm:ss`, no milliseconds and no `Z`. */
 export const createTimestamp = (): string => new Date().toISOString().slice(0, 19);
 
-/** Compares two hex texts without stopping at the first difference, ignoring letter case. */
+/** Compares two hex texts in constant time with the Workers runtime's own compare, ignoring letter case. */
 export function timingSafeEqualHex(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  const left = a.toLowerCase();
-  const right = b.toLowerCase();
-  let difference = 0;
-  for (let i = 0; i < left.length; i += 1) difference |= left.charCodeAt(i) ^ right.charCodeAt(i);
-  return difference === 0;
+  const encoder = new TextEncoder();
+  const left = encoder.encode(a.toLowerCase());
+  const right = encoder.encode(b.toLowerCase());
+  // timingSafeEqual throws on different lengths. Comparing a value with itself keeps the time the same before answering false.
+  return left.byteLength === right.byteLength ? crypto.subtle.timingSafeEqual(left, right) : !crypto.subtle.timingSafeEqual(left, left);
 }
 
 /** Dollars as whole cents, the amount ZenPay hashes. Throws unless the amount has at most two decimals. */
