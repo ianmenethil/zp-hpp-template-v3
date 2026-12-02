@@ -7,6 +7,7 @@ All notable changes to this template are listed here. The format follows [Keep a
 ### Added
 
 - `.claude/INSTALLER.md`, a playbook an AI coding agent follows to install the template on a person's own Cloudflare account, with a pointer in the README.
+- Screenshots of the shop and result pages and Mermaid diagrams of the payment flow; the README is now an overview, and the detail is in `docs/` (set up, how it works, what guards the Worker, files and settings).
 
 ### Changed
 
