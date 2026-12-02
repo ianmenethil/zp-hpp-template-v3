@@ -52,7 +52,7 @@ curl -fsSL https://raw.githubusercontent.com/ianmenethil/zp-hpp-template-v3/main
 ### Set up by hand
 
 1. `pnpm install`
-2. Set the six secrets with `pnpm wrangler secret put <NAME>`.
+2. Set the six secrets with `pnpm wrangler secret put <NAME>`: your ZenPay credentials, the Turnstile secret and the callback signing secret. The template uses Cloudflare's Turnstile test widget; a live shop needs its own widget.
 3. Give the three rate limits `namespace_id` values no other Worker in your account uses.
 4. `pnpm run deploy`
 
